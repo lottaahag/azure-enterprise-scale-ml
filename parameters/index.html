@@ -15,28 +15,28 @@
         <link rel="canonical" href="https://jostrm.github.io/azure-enterprise-scale-ml/parameters/">
       
       
-        <link rel="prev" href="..">
+        <link rel="prev" href="../resources/">
       
       
-        <link rel="next" href="standard/">
+        <link rel="next" href="variables/">
       
       
         
       
       
       <link rel="icon" href="../assets/logo.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.3">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
-        <title>Parameters - Enterprise Scale AI Factory</title>
+        <title>Configure your factory - Enterprise Scale Azure Factory</title>
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -54,6 +54,10 @@
         <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
       
     
+    
+      <link rel="stylesheet" href="../assets/stylesheets/diagrams.css">
+    
+      <link rel="stylesheet" href="../assets/stylesheets/libraries.css">
     
     <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -80,7 +84,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#parameters" class="md-skip">
+        <a href="#parameters-configure-your-factory" class="md-skip">
           Skip to content
         </a>
       
@@ -96,7 +100,7 @@
 
 <header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href=".." title="Enterprise Scale AI Factory" class="md-header__button md-logo" aria-label="Enterprise Scale AI Factory" data-md-component="logo">
+    <a href=".." title="Enterprise Scale Azure Factory" class="md-header__button md-logo" aria-label="Enterprise Scale Azure Factory" data-md-component="logo">
       
   <img src="../assets/logo.svg" alt="logo">
 
@@ -109,13 +113,13 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Enterprise Scale AI Factory
+            Enterprise Scale Azure Factory
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Parameters
+              Configure your factory
             
           </span>
         </div>
@@ -197,14 +201,12 @@
     
     
       <div class="md-header__source">
-        <a href="https://github.com/jostrm/azure-enterprise-scale-ml" title="Go to repository" class="md-source" data-md-component="source">
-  <div class="md-source__icon md-icon">
-    
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
-  </div>
-  <div class="md-source__repository">
-    azure/Enterprise-Scale-AIFactory
-  </div>
+        
+<a class="md-source" href="https://github.com/jostrm/azure-enterprise-scale-ml/tree/main" title="Browse Azure Factory source on main">
+  <span class="md-source__icon md-icon">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </span>
+  <span class="md-source__repository">Azure Factory - main</span>
 </a>
       </div>
     
@@ -229,6 +231,173 @@
     
   
   Overview
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../setup/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Setup docs: Platform team
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../usage/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Usage docs: Project team
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../code-templates/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Code templates library: Project team
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../architectures/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Architecture
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../factory-tools/18-cli-and-api-and-usage/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Get started - CLI, SDK, API: Core team
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../project-team/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Get started - Agent & ML Factory SDK: Project team
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../reference/scenarios/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../resources/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Azure resource library
 
       </a>
     </li>
@@ -278,25 +447,6 @@
         </a>
       </li>
     
-  
-
-      
-        
-  
-  
-  
-  
-    <li class="md-tabs__item">
-      <a href="../architectures/" class="md-tabs__link">
-        
-  
-  
-    
-  
-  Automated Architectures
-
-      </a>
-    </li>
   
 
       
@@ -375,7 +525,7 @@
   
     
   
-  AI Factory Intelligence
+  Monitor and operate
 
       </a>
     </li>
@@ -410,23 +560,21 @@
 
 <nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href=".." title="Enterprise Scale AI Factory" class="md-nav__button md-logo" aria-label="Enterprise Scale AI Factory" data-md-component="logo">
+    <a href=".." title="Enterprise Scale Azure Factory" class="md-nav__button md-logo" aria-label="Enterprise Scale Azure Factory" data-md-component="logo">
       
   <img src="../assets/logo.svg" alt="logo">
 
     </a>
-    Enterprise Scale AI Factory
+    Enterprise Scale Azure Factory
   </label>
   
     <div class="md-nav__source">
-      <a href="https://github.com/jostrm/azure-enterprise-scale-ml" title="Go to repository" class="md-source" data-md-component="source">
-  <div class="md-source__icon md-icon">
-    
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
-  </div>
-  <div class="md-source__repository">
-    azure/Enterprise-Scale-AIFactory
-  </div>
+      
+<a class="md-source" href="https://github.com/jostrm/azure-enterprise-scale-ml/tree/main" title="Browse Azure Factory source on main">
+  <span class="md-source__icon md-icon">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </span>
+  <span class="md-source__repository">Azure Factory - main</span>
 </a>
     </div>
   
@@ -463,6 +611,1011 @@
       
   
   
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../setup/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Setup docs: Platform team
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Setup docs: Platform team
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../setup/01-install-esaf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install the ESAF tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../setup/02-create-factory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Create your AI Factory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../setup/add-scale-set/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Add a scale set
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../setup/03-add-project/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Add a project
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../setup/04-first-agent-chat/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Enable ESAF Agent Chat
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../setup/05-clean-up/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Clean up
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../usage/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Usage docs: Project team
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Usage docs: Project team
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../usage/prerequisites/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prerequisites
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../usage/01-first-agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run your first agent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../usage/02-first-ml-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Train your first model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../usage/dashboards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project dashboards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-templates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code templates library: Project team
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architectures/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get started - CLI, SDK, API: Core team
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Get started - CLI, SDK, API: Core team
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../factory-tools/18-cli-and-api-and-usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../factory-tools/19-cli-and-api-and-usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Add and update
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../factory-tools/20-cli-and-api-and-usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Remove and recover
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../project-team/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get started - Agent & ML Factory SDK: Project team
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Get started - Agent & ML Factory SDK: Project team
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../project-team/agent-factory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent Factory SDK
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../project-team/ml-model-factory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ML Model Factory SDK
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/scenarios/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The six scenarios
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/hub-and-network-modes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hub and network modes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/folder-structure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Folder structure
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/settings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Settings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Azure resource library
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
     
   
   
@@ -472,6 +1625,8 @@
       
         
           
+        
+      
         
       
         
@@ -494,7 +1649,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" checked>
         
           
           <div class="md-nav__link md-nav__container">
@@ -516,14 +1671,14 @@
             </a>
             
               
-              <label class="md-nav__link md-nav__link--active" for="__nav_2" id="__nav_2_label" tabindex="">
+              <label class="md-nav__link md-nav__link--active" for="__nav_10" id="__nav_10_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_2">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_10">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -542,6 +1697,34 @@
   
   
     <li class="md-nav__item">
+      <a href="variables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Every variable in variables.json
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="standard/" class="md-nav__link">
         
   
@@ -549,7 +1732,7 @@
   <span class="md-ellipsis">
     
   
-    Standard Mode (mandatory)
+    Required inputs
   
 
     
@@ -577,7 +1760,7 @@
   <span class="md-ellipsis">
     
   
-    Advanced Mode (all)
+    All parameters
   
 
     
@@ -632,7 +1815,7 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_11" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -654,14 +1837,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_11" id="__nav_11_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_3">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_11">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -687,7 +1870,7 @@
   <span class="md-ellipsis">
     
   
-    AI Factory Intelligence
+    Platform automation
   
 
     
@@ -761,10 +1944,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3_4" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_11_4" >
         
           
-          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_11_4" id="__nav_11_4_label" tabindex="0">
             
   
   
@@ -782,8 +1965,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_3_4">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_11_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_11_4">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -926,33 +2109,6 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../architectures/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Automated Architectures
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
     
     
       
@@ -975,10 +2131,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_12" >
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_12" id="__nav_12_label" tabindex="0">
             
   
   
@@ -996,8 +2152,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_12_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_12">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1098,10 +2254,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_13" >
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_13" id="__nav_13_label" tabindex="0">
             
   
   
@@ -1119,8 +2275,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_13_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_13">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1234,7 +2390,7 @@
   <span class="md-ellipsis">
     
   
-    AI Factory Intelligence
+    Monitor and operate
   
 
     
@@ -1274,10 +2430,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#ai-factory-configuration-wizard" class="md-nav__link">
+  <a href="#change-settings-with-a-tool" class="md-nav__link">
     <span class="md-ellipsis">
       
-        AI Factory Configuration Wizard
+        Change settings with a tool
       
     </span>
   </a>
@@ -1285,10 +2441,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#comment-tag-system" class="md-nav__link">
+  <a href="#dev-stage-and-prod" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Comment Tag System
+        Dev, Stage and Prod
       
     </span>
   </a>
@@ -1296,10 +2452,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#choose-your-view" class="md-nav__link">
+  <a href="#settings-that-belong-together" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Choose Your View
+        Settings that belong together
       
     </span>
   </a>
@@ -1307,10 +2463,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#source-files" class="md-nav__link">
+  <a href="#optional-project-ownership-labels" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Source Files
+        Optional project ownership labels
       
     </span>
   </a>
@@ -1337,108 +2493,183 @@
   
 
 
-<h1 id="parameters">Parameters<a class="headerlink" href="#parameters" title="Permanent link">&para;</a></h1>
-<p>All AI Factory deployments are configured through a single flat file — <code>.env.template</code> (GitHub Actions) or <code>variables.yaml</code> (Azure DevOps). Both files use the same tag-based comment system to describe every variable.</p>
-<hr />
-<h2 id="ai-factory-configuration-wizard">AI Factory Configuration Wizard<a class="headerlink" href="#ai-factory-configuration-wizard" title="Permanent link">&para;</a></h2>
-<p>We recommend using the <strong>AI Factory Configuration Wizard</strong> to configure the AI Factory and its first project initially. The wizard provides a guided, form-based UI that validates your inputs and generates a correctly populated configuration file — significantly reducing the risk of misconfiguration on first deployment.</p>
-<div class="admonition info">
-<p class="admonition-title">Two common workflows</p>
-<ul>
-<li><strong>ITSM-integrated (fully automated):</strong> Many teams integrate the AI Factory pipelines directly with their ITSM system (ServiceNow, Jira Service Management, etc.), so that project teams can "order" an AI Factory project via a self-service ticket — triggering the pipeline with 100% automation and zero manual intervention.</li>
-<li><strong>Core-team managed:</strong> Other teams prefer to route tickets to the AI Factory core team, who then uses the <strong>AI Factory Configuration Wizard</strong> to generate the correct configuration from the ticket information and trigger the pipeline on behalf of the requesting team.</li>
-</ul>
+<h1 id="parameters-configure-your-factory">Parameters: configure your factory<a class="headerlink" href="#parameters-configure-your-factory" title="Permanent link">&para;</a></h1>
+<p><strong>Parameters</strong> are the settings of a Factory and its projects. They are the variables in <code>variables.json</code>,
+and they have matching names in the Azure DevOps <code>variables.yaml</code> and in the GitHub <code>.env</code> file. Use this
+section to find the name of a setting, its values and what it depends on.</p>
+<table>
+<thead>
+<tr>
+<th>What you need</th>
+<th>Open</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start configuring a Factory</td>
+<td><a href="../factory-tools/18-cli-and-api-and-usage/">CLI, Python SDK or REST tutorial</a></td>
+</tr>
+<tr>
+<td>Choose the Azure services of a project</td>
+<td><a href="../resources/">Azure resource library</a></td>
+</tr>
+<tr>
+<td>See every variable in <code>variables.json</code>, with its default and what it does</td>
+<td><a href="variables/">Every variable in variables.json</a></td>
+</tr>
+<tr>
+<td>Know which inputs to collect</td>
+<td><a href="standard/">Required inputs</a></td>
+</tr>
+<tr>
+<td>Look up an exact key, default or format mapping</td>
+<td><a href="advanced/">All parameters</a></td>
+</tr>
+<tr>
+<td>Change settings and deploy them</td>
+<td><a href="../factory-tools/19-cli-and-api-and-usage/">Add and update</a></td>
+</tr>
+<tr>
+<td>Delete a project, a scale set or a Factory</td>
+<td><a href="../setup/05-clean-up/">Clean up</a>, <a href="../factory-tools/20-cli-and-api-and-usage/">Remove and recover</a></td>
+</tr>
+</tbody>
+</table>
+<div class="admonition important">
+<p class="admonition-title">Switching a service off</p>
+<p>A service set to <code>"false"</code> is no longer deployed. A resource that already exists stays in Azure while
+<code>enableDeleteForDisabledResources</code> is <code>"false"</code>, the default. With <code>"true"</code>, the next run of the project
+pipeline deletes the switched-off services that exist in the project resource group, and it purges
+Foundry, AI Services, Azure OpenAI and Azure Machine Learning resources. It keeps Key Vault, storage,
+Application Insights and managed identities. See
+<a href="../#what-happens-when-you-switch-a-service-off">what happens when you switch a service off</a>.</p>
 </div>
-<p>Download the Configuration Wizard for your platform:</p>
-<ul>
-<li><a href="https://github.com/jostrm/azure-enterprise-scale-ml/blob/main/environment_setup/install_config_wizard/aifactory-config-windows.zip"><strong>Download AI Factory Configuration Wizard — Windows</strong></a></li>
-<li><a href="https://github.com/jostrm/azure-enterprise-scale-ml/blob/main/environment_setup/install_config_wizard/aifactory-config-linux.zip"><strong>Download AI Factory Configuration Wizard — Linux</strong></a></li>
-<li><a href="https://github.com/jostrm/azure-enterprise-scale-ml/blob/main/environment_setup/install_config_wizard/aifactory-config-macos.zip"><strong>Download AI Factory Configuration Wizard — macOS</strong></a></li>
-</ul>
-<p><img alt="AI Factory Configuration Wizard" src="https://raw.githubusercontent.com/jostrm/azure-enterprise-scale-ml/main/environment_setup/install_config_wizard/images/aifactory-config-wizard-01.png" /></p>
-<hr />
-<h2 id="comment-tag-system">Comment Tag System<a class="headerlink" href="#comment-tag-system" title="Permanent link">&para;</a></h2>
-<p>Each variable line carries a structured comment that tells you exactly what to do:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>VARIABLE=&quot;default_value&quot;  # &lt;mandatory|optional&gt;Title&lt;default&gt;value&lt;keep-as-is|recommended|ensure&gt; detail &lt;otherwise&gt; alternative
-</code></pre></div>
+<h2 id="change-settings-with-a-tool">Change settings with a tool<a class="headerlink" href="#change-settings-with-a-tool" title="Permanent link">&para;</a></h2>
+<p>Read the settings of the Factory, the project and the environment you mean before you change them. The
+quickest way is one call, such as <code>esaf.upsert_project(..., settings=...)</code>: see
+<a href="../reference/scenarios/">the six scenarios</a>. To review each change before it is saved, use these commands.</p>
 <table>
 <thead>
 <tr>
-<th>Tag</th>
-<th>Meaning</th>
+<th>Task</th>
+<th>CLI</th>
+<th>Python SDK</th>
+<th>REST</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>&lt;mandatory&gt;</code></td>
-<td><strong>Must be set</strong> before the pipeline can run</td>
+<td>Read editable settings</td>
+<td><code>catalog settings</code></td>
+<td><code>catalog_settings(...)</code></td>
+<td><code>GET /api/v1/factory-catalog/settings</code></td>
 </tr>
 <tr>
-<td><code>&lt;optional&gt;</code></td>
-<td>Safe to leave at its default value for standard deployments</td>
+<td>Prepare setting replacements</td>
+<td><code>catalog configure-settings</code></td>
+<td><code>catalog_settings_prepare(...)</code></td>
+<td><code>POST /api/v1/factory-catalog/prepare</code>, action <code>configure-settings</code></td>
 </tr>
 <tr>
-<td><code>&lt;default&gt;value</code></td>
-<td>The value already set in the file — what you get if you don't change it</td>
+<td>Save reviewed replacements</td>
+<td><code>catalog confirm</code></td>
+<td><code>catalog_confirm(...)</code></td>
+<td><code>POST /api/v1/factory-catalog/confirm</code></td>
 </tr>
 <tr>
-<td><code>&lt;keep-as-is&gt;</code></td>
-<td>Default is correct for most deployments — no action needed</td>
+<td>Read deployed-template parameter choices</td>
+<td><code>parameters get</code></td>
+<td><code>catalog_parameters(...)</code></td>
+<td><code>GET /api/v1/factory-catalog/parameters</code></td>
 </tr>
 <tr>
-<td><code>&lt;recommended&gt;</code></td>
-<td>Not the default, but Microsoft's recommended value for production</td>
+<td>Prepare typed parameter changes</td>
+<td><code>parameters prepare</code></td>
+<td><code>parameter_prepare(...)</code></td>
+<td><code>POST /api/v1/factory-catalog/parameters/prepare</code></td>
 </tr>
 <tr>
-<td><code>&lt;ensure&gt;</code></td>
-<td>You must look up or verify a value from an external source (e.g. Azure Portal)</td>
-</tr>
-<tr>
-<td><code>&lt;otherwise&gt;</code></td>
-<td>What to do in the non-standard / non-recommended scenario</td>
+<td>Save reviewed parameter changes</td>
+<td><code>parameters confirm</code></td>
+<td><code>parameter_confirm(...)</code></td>
+<td><code>POST /api/v1/factory-catalog/parameters/confirm</code></td>
 </tr>
 </tbody>
 </table>
-<hr />
-<h2 id="choose-your-view">Choose Your View<a class="headerlink" href="#choose-your-view" title="Permanent link">&para;</a></h2>
+<p>The table gives the names only. <a href="../factory-tools/19-cli-and-api-and-usage/">Add and update</a> has a full
+example for each one.</p>
+<p>The Factory API writes <code>register.json</code> and the <code>variables.json</code> of each project. Change them with a tool, so
+that the API checks every value. A project keeps its own saved settings: changing a default of the Factory
+changes new projects only.</p>
+<h2 id="dev-stage-and-prod">Dev, Stage and Prod<a class="headerlink" href="#dev-stage-and-prod" title="Permanent link">&para;</a></h2>
+<p>The <code>variables.json</code> of a project has two sections: <code>dev</code>, and <code>stage_prod</code> for Stage and Prod. Stage and Prod
+have their own subscriptions and share the settings of <code>stage_prod</code>, so a change there reaches both.</p>
+<p>The <a href="https://github.com/jostrm/azure-enterprise-scale-ml/blob/main/environment_setup/aifactory/variables.json">template of variables.json</a>
+in the repository has a <code>dev</code> section only. It holds the Dev and the Stage/Prod value of each SKU side by side.</p>
+<h2 id="settings-that-belong-together">Settings that belong together<a class="headerlink" href="#settings-that-belong-together" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
-<th>View</th>
-<th>Who it's for</th>
+<th>Area</th>
+<th>Settings</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><a href="standard/"><strong>Standard Mode</strong></a></td>
-<td>First-time setup — only the mandatory parameters you <strong>must</strong> change</td>
+<td>Private Foundry agents</td>
+<td><code>enableAIFoundry</code> and <code>enableAFoundryCaphost</code> need AI Search, Cosmos DB and Storage. Switch them on together.</td>
 </tr>
 <tr>
-<td><a href="advanced/"><strong>Advanced Mode</strong></a></td>
-<td>Full reference — every parameter, grouped by category</td>
+<td>Network and DNS</td>
+<td>The address range, and where the private DNS zones live: in the Factory or in your hub. See <a href="../reference/hub-and-network-modes/">Hub and network modes</a>.</td>
+</tr>
+<tr>
+<td>Models and compute</td>
+<td>The model version, the SKU and the capacity. What you can choose depends on the region and on your quota.</td>
+</tr>
+<tr>
+<td>MCP and gateways</td>
+<td>The Factory MCP server, the AI gateway on API Management or Kong, and Application Gateway each have their own settings. See <a href="advanced/#mcp-and-ai-gateway-parameters">MCP and AI gateway</a>.</td>
+</tr>
+<tr>
+<td>Access</td>
+<td>Entra ID object IDs of users or groups, and the names of Key Vault secrets. A setting holds the name of a secret, never the secret itself.</td>
+</tr>
+<tr>
+<td>Deletion</td>
+<td><code>enableDeleteForDisabledResources</code> for switched-off services. <a href="../setup/05-clean-up/">Clean up</a> for a whole project, scale set or Factory.</td>
 </tr>
 </tbody>
 </table>
-<hr />
-<h2 id="source-files">Source Files<a class="headerlink" href="#source-files" title="Permanent link">&para;</a></h2>
-<table>
-<thead>
-<tr>
-<th>Orchestrator</th>
-<th>File to edit</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>GitHub Actions</td>
-<td><code>environment_setup/aifactory/bicep/copy_to_local_settings/github-actions/.env.template</code></td>
-</tr>
-<tr>
-<td>Azure DevOps</td>
-<td><code>environment_setup/aifactory/bicep/copy_to_local_settings/azure-devops/esml-yaml-pipelines/variables/variables.yaml</code></td>
-</tr>
-</tbody>
-</table>
+<h2 id="optional-project-ownership-labels">Optional project ownership labels<a class="headerlink" href="#optional-project-ownership-labels" title="Permanent link">&para;</a></h2>
+<p><code>org-department-name</code> and <code>org-department-id</code> say who owns a project. Both are empty by default. Use the same
+values in every environment of the project. They are labels only: they change no access and no Azure tags.</p>
+<details>
+<summary>More info</summary>
+<p>The name supports plain Unicode text up to 200 characters; the ID is a string
+up to 128 characters, not necessarily a GUID. Control characters are rejected.
+JSON/YAML use the hyphenated names; <code>.env</code> uses <code>ORG_DEPARTMENT_NAME</code> and
+<code>ORG_DEPARTMENT_ID</code>. Read/edit them at project scope, not as an inherited factory
+label.</p>
+<p>The <a href="advanced/#source-coverage">generated reference</a> is built from the templates in the repository. It
+lists the default of every setting and its name in each format. An older Factory API can lack a setting that
+is new in the templates. <code>/api/v1/schema</code> lists the settings your API knows, <code>/openapi.json</code> lists its HTTP
+requests, and <code>parameters get</code> lists the settings of the deployed templates.</p>
+</details>
+<details>
+<summary>Earlier way: edit the files of a v1.24 repository (Legacy)</summary>
+<p>In a repository that was set up with v1.24, you edit the file that its pipeline reads. Keep the other keys,
+the value types and the environments as they are. Change a setting in one format only, because the <code>.env</code>
+file, the YAML and the JSON are separate inputs. GitHub variables are published by their own step.</p>
+<p>The commands <code>config review</code> and <code>config save</code>, and the routes <code>/api/v1/projects/load</code>, <code>/api/v1/import</code>,
+<code>/api/v1/validation</code>, <code>/api/v1/export</code> and <code>/api/v1/projects/save</code>, work on such a JSON file. Export writes a
+file on the machine that runs the API. It doesn't deploy.</p>
+<p>The pipeline reads the <code>dev</code> section first, then <code>stage_prod</code>, then a <code>test</code> or <code>prod</code> section when one
+exists. See
+<a href="../factory-tools/18-cli-and-api-and-usage/#choose-how-to-author-configuration-file-first-or-wrapper-first">file first or wrapper first</a>.</p>
+<p>The Factory API is an administration service that listens on the local machine. Keep its key on a server you
+trust, never in browser JavaScript.</p>
+</details>
 
 
 
@@ -1523,10 +2754,12 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.indexes", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link", "toc.follow"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.indexes", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../assets/javascripts/libraries.js"></script>
       
     
   </body>
