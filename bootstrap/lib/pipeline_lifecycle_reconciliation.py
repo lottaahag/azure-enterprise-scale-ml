@@ -25,6 +25,8 @@ Full Foundry runtime completion remains blocked pending live agent/grant proof.
 
 import copy
 import fnmatch
+import json
+import sys
 from types import SimpleNamespace
 from urllib.parse import quote, unquote, urlsplit
 from uuid import UUID, uuid5
@@ -78,9 +80,8 @@ def _evidence_warnings(observed, reviewed):
     ) else ["reconciliation-live-evidence-drift-new-review-required"]
 
 
-def _not_found(body, expected, code):
-    error = body.get("error") if isinstance(body, dict) else None
-    require(isinstance(error, dict) and error.get("code") in expected, code)
+def _not_found(body, expected, code, resource_id=None):
+    require(fl.proves_absence(resource_id, body, expected), code)
 
 
 def _journal_key(operation_id):
@@ -109,6 +110,22 @@ def _never_dispatched(run, worker):
     ado_scoped and github_scoped persist mutation_started=True and pending_dispatch before the dispatch call."""
     return (isinstance(run, dict) and run.get("status") == "blocked" and run.get("mutation_started") is False
             and "remote_run" not in run and not any(key.startswith("pending_") for key in run) and worker is None)
+
+
+def _stopped_before_mutation(active, records, documents):
+    """Bug #13/#16: abort() frees the inner claim of a run that refused before any Azure write.
+
+    An absent inner claim then proves only that nothing is running; it is NOT a completed native run.
+    Every member must hold a blocked, never-dispatched receipt; anything that may have written still
+    needs exact succeeded receipts (completed) or a retained claim (interrupted)."""
+    return (active is None and bool(documents) and all(
+        _never_dispatched(records.get("runs/" + document["run_id"] + ".json"),
+                          records.get("runs/" + document["run_id"] + ".worker.json"))
+        for document in documents))
+
+
+def _completed_native(active, records, documents):
+    return active is None and not _stopped_before_mutation(active, records, documents)
 
 
 class RetainedClaimReconciliation:
@@ -161,23 +178,24 @@ class RetainedClaimReconciliation:
     def _native(state, documents):
         """Bind immutable claims and receipts, including every member of a cohort."""
         active = state.get("active")
-        completed = active is None
-        require(completed or isinstance(active, dict) and active.get("kind") in ("run", "deletion-cohort"),
+        unbound = active is None
+        completed = _completed_native(active, state["records"], documents)
+        require(unbound or isinstance(active, dict) and active.get("kind") in ("run", "deletion-cohort"),
                 "reconciliation-exact-native-claim-required")
         require(len({document["run_id"] for document in documents}) == len(documents)
                 and len({document["manifest_hash"] for document in documents}) == len(documents),
                 "reconciliation-duplicate-native-manifest")
         scopes = _scope_set(documents)
-        context = active.get("context") if not completed else None
-        require(completed or isinstance(context, dict) and context and len(set(context.values())) == 1
+        context = active.get("context") if not unbound else None
+        require(unbound or isinstance(context, dict) and context and len(set(context.values())) == 1
                 and all(fl.guid(value) for value in context.values()),
                 "reconciliation-native-context-invalid")
         records = state["records"]
         selected = {}
-        cohort = all(document["operation"] == "delete" for document in documents) if completed else (
+        cohort = all(document["operation"] == "delete" for document in documents) if unbound else (
             active["kind"] == "deletion-cohort")
         if not cohort:
-            require(len(documents) == 1 and (completed or active.get("run_id") == documents[0]["run_id"]
+            require(len(documents) == 1 and (unbound or active.get("run_id") == documents[0]["run_id"]
                     and active.get("manifest_hash") == documents[0]["manifest_hash"]
                     and set(context) == set(scopes)), "reconciliation-native-claim-mismatch")
         else:
@@ -186,7 +204,7 @@ class RetainedClaimReconciliation:
             logical.update("scaleset/" + document["target"]["factory_id"] + "/"
                            + document["target"]["scaleset_id"] for document in documents)
             require(all(document["operation"] == "delete" for document in documents)
-                    and (completed or active.get("manifests") == hashes and active.get("cohort_hash") == fl.digest(hashes)
+                    and (unbound or active.get("manifests") == hashes and active.get("cohort_hash") == fl.digest(hashes)
                     and set(context) == set(scopes) | logical and active.get("claim_id") in context.values()
                     and active.get("owner_hash") == fl.digest({
                         key: value for key, value in active.items() if key != "owner_hash"})),
@@ -218,11 +236,11 @@ class RetainedClaimReconciliation:
                     "reconciliation-exclusive-writer-required")
             prefix = "runs/" + document["run_id"]
             claim, run = records.get(prefix + ".claim.json"), records.get(prefix + ".json")
-            expected_context = None if completed else {scope: context[scope] for scope in _scope_set([document])}
+            expected_context = None if unbound else {scope: context[scope] for scope in _scope_set([document])}
             require(isinstance(claim, dict) and claim.get("run_id") == document["run_id"]
                     and claim.get("manifest_hash") == document["manifest_hash"]
                     and claim.get("source") == document["source"]
-                    and (fl.hash_value(claim.get("lease_context_hash")) if completed else
+                    and (fl.hash_value(claim.get("lease_context_hash")) if unbound else
                          claim.get("lease_context_hash") == fl.digest(expected_context)),
                     "reconciliation-native-execution-claim-required")
             require(isinstance(run, dict) and run.get("execution_claim") == claim
@@ -338,7 +356,7 @@ class RetainedClaimReconciliation:
                 and origin.get("run_id") != previous.get("run_id"),
                 "reconciliation-new-provider-run-required")
         records = self._native(state, documents)
-        completed = state["active"] is None
+        completed = _completed_native(state["active"], state["records"], documents)
         require(not completed or len(prior["plan"]["stages"]) == 1,
                 "reconciliation-completed-exact-native-stage-required")
         history = self._prior_outer(outer, claim, previous, state["repository"], completed=completed)
@@ -375,7 +393,7 @@ class RetainedClaimReconciliation:
             "plan_hash": stage["reconciliation"]["prior_plan_hash"]},
             "reconciliation-recovery-parent-mismatch")
         proposal = stage["reconciliation"]
-        completed = proposal["active_before"] is None
+        completed = _completed_native(proposal["active_before"], proposal.get("native_records", {}), stage["manifests"])
         continuation = completed and any("foundry_identity_stage" in doc.get("deployment", {})
                                          for doc in stage["manifests"])
         require(proposal.get("completed_outcome") is completed
@@ -760,8 +778,8 @@ class NativeReconciliationEvidence:
                 else:
                     status, _, body = cloud.arm("GET", resource_id, row.get("api_version", fl.RG_API), allowed=(200, 404))
                     require(status == 404, "reconciliation-pending-delete-unverified")
-                    _not_found(body, ("ResourceNotFound", "ParentResourceNotFound"),
-                               "reconciliation-pending-delete-absence-unverified")
+                    _not_found(body, fl.absence_codes(resource_id, ("ResourceNotFound", "ParentResourceNotFound")),
+                               "reconciliation-pending-delete-absence-unverified", resource_id)
                 # The native receipt predates DELETE and has no terminal response.
                 # A still-present resource cannot prove its asynchronous delete ended.
                 proofs.append({"resource_id": resource_id.lower(), "present": False})
@@ -785,12 +803,13 @@ class NativeReconciliationEvidence:
                 proofs.append({"deployment_id": path.path.lower(), "present": status == 200,
                                "state": body.get("properties", {}).get("provisioningState") if status == 200 else None})
         if _remote(document):
-            _, _, page = cloud.request("GET", fl.ARM + subscription
-                                      + "/providers/Microsoft.Resources/deployments?api-version=2022-09-01", fl.ARM)
-            require(isinstance(page, dict) and isinstance(page.get("value"), list) and not page.get("nextLink"),
-                    "reconciliation-complete-subscription-deployments-required")
+            # Every subscription-scope deployment must be terminal, so the list must be complete: completeness comes
+            # from following nextLink (aif-156, 2026-12-06, video 11 Scenario 6, run 2824: page 1 held 61 rows and a
+            # nextLink), never from demanding a single page.
+            deployments = fl.arm_listing(cloud, subscription + "/providers/Microsoft.Resources/deployments",
+                                         "2022-09-01", "reconciliation-complete-subscription-deployments-required")
             require(all(isinstance(row, dict) and row.get("properties", {}).get("provisioningState")
-                        in ("Succeeded", "Failed", "Canceled") for row in page["value"]),
+                        in ("Succeeded", "Failed", "Canceled") for row in deployments),
                     "reconciliation-subscription-deployment-not-terminal")
         return proofs
 
@@ -821,9 +840,9 @@ class NativeReconciliationEvidence:
                         status, _, body = cloud.arm("GET", row["id"], row.get("api_version", fl.RG_API),
                                                      allowed=(200, 404))
                         require(status == 404, "reconciliation-completed-delete-reappeared")
-                        _not_found(body, ("ResourceGroupNotFound",) if fl.RG_ID.fullmatch(key)
-                                   else ("ResourceNotFound", "ParentResourceNotFound"),
-                                   "reconciliation-completed-delete-absence-unverified")
+                        _not_found(body, fl.absence_codes(key, ("ResourceGroupNotFound",) if fl.RG_ID.fullmatch(key)
+                                   else ("ResourceNotFound", "ParentResourceNotFound")),
+                                   "reconciliation-completed-delete-absence-unverified", key)
                     outcome["effects"].append({"id": key, "present": False})
                 else:
                     status, _, body = cloud.arm("GET", row["id"], row.get("api_version", fl.RG_API),
@@ -951,6 +970,9 @@ class NativeReconciliationEvidence:
                     permissions.append(self._permissions(cloud, "/".join(scope.split("/")[:3])))
             closure, bodies = fl.collect_resource_closure(cloud, present)
             own = {value.lower() for value in document["locks"]["scopes"]}
+            # Rule R: a stopped run (not a completed one) may own what it provably created; see fl.reconciled_new_owner.
+            stopped_worker = (None if proposal.get("completed_outcome")
+                              else proposal["native_records"].get("runs/" + document["run_id"] + ".worker.json"))
             owners, resources, dependencies = {}, list(absent), []
             for scope in present:
                 if scope in own:
@@ -963,9 +985,17 @@ class NativeReconciliationEvidence:
                     require(fl.resource_terminal(body), "reconciliation-resource-not-terminal")
                     tags = {name.lower(): value for name, value in (body.get("tags") or {}).items()}
                     owner = {name: tags[tag] for name, tag in fl.TAG_KEYS.items() if tag in tags}
+                    source = "tags" if owner else "observed-retained"
+                    if not owner and section == "resources" and fl.arm_scope(key).lower() in own:
+                        adopted = fl.reconciled_new_owner(key, bodies, stopped_worker, document["target"])
+                        if adopted:
+                            owner, source = adopted, fl.RECONCILED_NEW_SOURCE
+                        elif stopped_worker is not None:
+                            print(json.dumps({"event": "reconciliation-untagged-not-adopted", "resource_id": key},
+                                             sort_keys=True), file=sys.stderr, flush=True)
                     item = {"id": key, "present": True, "metadata": copy.deepcopy(metadata),
                             "owner": owner or owners.get(key, {}),
-                            "ownership_source": "tags" if owner else "observed-retained",
+                            "ownership_source": source,
                             "resource_identity": self._resource_facts(key, body),
                             "references": self._references(key, body)}
                     (resources if fl.arm_scope(key).lower() in own else dependencies).append(item)

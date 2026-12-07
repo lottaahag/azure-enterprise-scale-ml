@@ -136,6 +136,22 @@ class RepositoryJournal:
                         result[row["resource_id"].lower()] = {
                             "owner": copy.deepcopy(row["owner"]), "ownership_source": "deployment-receipt",
                             "ownership_evidence": {"run_id": worker["run_id"], "receipt_hash": fl.digest(worker)}}
+            for stage in operation["plan"]["stages"]:
+                # Rule R: children a stopped run provably created, adopted by the audited reconciliation.
+                audit_key = stage.get("reconciliation", {}).get("audit_record") if stage.get(
+                    "kind") == "retained-claim-reconciliation" else None
+                audit = state["records"].get(audit_key) if audit_key else None
+                if not (isinstance(audit, dict) and audit.get("operation_id") == operation["operation_id"]
+                        and audit.get("plan_hash") == operation["plan_hash"]):
+                    continue
+                for child in (audit.get("observed") or {}).get("children", []):
+                    for row in child.get("resources", []):
+                        if row.get("ownership_source") != fl.RECONCILED_NEW_SOURCE:
+                            continue
+                        require(row.get("owner", {}).get("factory_id") == factory_id, "journal-owner-mismatch")
+                        result[row["id"].lower()] = {
+                            "owner": copy.deepcopy(row["owner"]), "ownership_source": "reconciliation-audit",
+                            "ownership_evidence": {"audit_record": audit_key, "audit_hash": fl.digest(audit)}}
         return result
 
 
@@ -635,9 +651,9 @@ class NativeExecutor:
                     status, _, body = cloud.arm("GET", row["id"], row.get("api_version", fl.RG_API), allowed=(200, 404))
                     require(status == 404, "deleted-resource-reappeared")
                     from pipeline_lifecycle_reconciliation import _not_found
-                    _not_found(body, ("ResourceGroupNotFound",) if fl.RG_ID.fullmatch(row["id"])
-                               else ("ResourceNotFound", "ParentResourceNotFound", "ResourceGroupNotFound"),
-                               "deleted-resource-absence-unverified")
+                    _not_found(body, fl.absence_codes(row["id"], ("ResourceGroupNotFound",) if fl.RG_ID.fullmatch(row["id"])
+                               else ("ResourceNotFound", "ParentResourceNotFound", "ResourceGroupNotFound")),
+                               "deleted-resource-absence-unverified", row["id"])
                     removed.append(row["id"])
                     if row.get("already_absent") is True:
                         absent_at_review.add(row["id"].lower())

@@ -117,6 +117,24 @@ def platform_child(item):
 OUTLIVING_TYPES = {"microsoft.network/privateendpoints", "microsoft.network/privateendpoints/privatelinkserviceproxies"}
 
 
+ACCOUNT_CAPABILITY_HOST = "microsoft.cognitiveservices/accounts/capabilityhosts"
+PROJECT_CAPABILITY_HOST = "microsoft.cognitiveservices/accounts/projects/capabilityhosts"
+
+
+def account_capability_hosts(identifier, row, deleted):
+    """The account capability hosts a project capability host must leave before.
+
+    aif-156 (2026-12-05, video 11 Scenario 6, worker run 2816): ARM answered 400 UserError to the account capability
+    host's DELETE while the project's own capability host still existed. Both are phase 0 with no reviewed
+    dependency, so id order sent the account host (".../capabilityhosts/...") before the project's (".../projects/...").
+    """
+    if str(row.get("type", "")).lower() != PROJECT_CAPABILITY_HOST:
+        return set()
+    account = identifier.rsplit("/projects/", 1)[0]
+    return {key for key, value in deleted.items() if key.startswith(account + "/capabilityhosts/")
+            and str(value.get("type", "")).lower() == ACCOUNT_CAPABILITY_HOST}
+
+
 def ordered_resources(rows):
     deleted = {row["id"].lower(): copy.deepcopy(row) for row in rows if row["delete"]}
     inherited = {}
@@ -131,6 +149,7 @@ def ordered_resources(rows):
         dependencies = {value.lower() for value in row.get("depends_on", []) if value.lower() in deleted}
         dependencies.update(inherited.get(identifier, ()))
         dependencies.update(parent for parent in deleted if identifier.startswith(parent + "/"))
+        dependencies.update(account_capability_hosts(identifier, row, deleted))
         if str(row.get("type", "")).lower() in OUTLIVING_TYPES:
             dependencies = {value for value in dependencies if phase(deleted[value]) >= phase(row)}
         fl.require(all(phase(row) <= phase(deleted[value]) for value in dependencies),
@@ -646,11 +665,16 @@ def freeze(cloud, document, ownership_records, registered_projects):
                        "factory-delete-project-resource-unregistered")
         metadata = closure["groups"].get(key, closure["resources"].get(key))
         keep = protected(body, explicit, hub) or fl.arm_scope(key) in connectivity
+        stage = number if owned and number in project_map else None
+        attached = common_stage_attachment(key, bodies, hub, core_owner, stage)
+        if attached:
+            proof = {**proof, "common_stage_attached_virtual_network_ids": attached}
+            stage = None
         if key in explicit:
             fl.require(not selected, "factory-delete-protected-resource-selected")
         entries[key] = {"id": body["id"], **metadata, **proof,
                         "delete": selected and fl.arm_scope(key) in writable and not keep,
-                        "project_number": number if owned and number in project_map else None,
+                        "project_number": stage,
                         "managed_group_ids": sorted(fl.managed_group_cascades(
                             body, document["target"]["subscription_id"])),
                         "depends_on": fl.project_resource_dependencies(body)}
@@ -828,6 +852,10 @@ def validate(document):
         owned = all(row.get("owner", {}).get(field) == document["target"][field]
                     for field in ("factory_id", "scaleset_id"))
         expected_number = owner_number if owned and owner_number in document["target"]["project_ids"] else None
+        attached = common_stage_attachment(key, data["bodies"], hub, {
+            field: document["target"][field] for field in ("factory_id", "scaleset_id")}, expected_number)
+        if attached and row.get("common_stage_attached_virtual_network_ids") == attached:
+            expected_number = None
         fl.require(row.get("project_number") == expected_number, "factory-delete-project-stage-mismatch")
         if not row["delete"]:
             continue
@@ -1611,6 +1639,22 @@ def attached_subnet_owner(key, bodies, hub, core_owner):
             return None
         vnets.add(vnet)
     return sorted(vnets), dict(core_owner)
+
+
+def common_stage_attachment(key, bodies, hub, core_owner, number):
+    """The owned VNets that send a project-tagged NSG or route table to the common teardown, or None.
+
+    aif-156 (2026-12-04, video 11 Scenario 6, run 2812): project 001's subnets in the common VNet are owned by the scale
+    set, but their NSGs carry project 001's tags, so the NSGs fell into the project stage before their subnets and
+    Prepare stopped with factory-delete-common-before-project-dependency (ARM refuses to delete an NSG a subnet uses).
+    Like an untagged one (attached_subnet_owner, aif-144), an NSG in a group without a project owner that only
+    subnets of owned VNets use leaves with the common teardown, after the subnets; its recorded owner stays. Its
+    children (rules, defaultSecurityRules) follow it: attached_subnet_owner resolves a nested child through its parent.
+    """
+    if number is None or tag_owner(bodies.get(fl.arm_scope(key)) or {}).get("project_id"):
+        return None
+    attached = attached_subnet_owner(key, bodies, hub, core_owner)
+    return attached[0] if attached else None
 
 
 def absent_groups(cloud, scopes):
