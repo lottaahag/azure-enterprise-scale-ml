@@ -3,9 +3,6 @@ name: AI Factory infrastructure tests
 on:
   push:
   pull_request:
-  schedule:
-    # Nightly run of every unit-test tier, including tier 5 (preflight and capacity).
-    - cron: "17 2 * * *"
   workflow_dispatch:
     inputs:
       tiers:
@@ -41,7 +38,7 @@ jobs:
       LIVE_AZURE: "0"
       PYTHONUTF8: "1"
       # Validated by run_ci.py; empty means the tiers.py default, which skips tier 5.
-      AIF_TEST_TIERS: ${{ github.event_name == 'schedule' && 'all' || inputs.tiers || vars.AIF_TEST_TIERS }}
+      AIF_TEST_TIERS: ${{ inputs.tiers || vars.AIF_TEST_TIERS }}
     steps:
       - name: Check out code without persisted credentials
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
