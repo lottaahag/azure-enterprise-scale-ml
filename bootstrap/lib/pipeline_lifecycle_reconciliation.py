@@ -26,6 +26,7 @@ Full Foundry runtime completion remains blocked pending live agent/grant proof.
 import copy
 import fnmatch
 import json
+import re
 import sys
 from types import SimpleNamespace
 from urllib.parse import quote, unquote, urlsplit
@@ -80,6 +81,15 @@ def _evidence_warnings(observed, reviewed):
     ) else ["reconciliation-live-evidence-drift-new-review-required"]
 
 
+# Types whose ARM DELETE is synchronous (200/204, never a long-running operation). Once the run is terminal, such a
+# pending delete that still answers 200 never took effect, so it is observed present and the residual plan deletes it
+# again (aif-156 2026-12-09, Scenario 6, run 2857: an ADO 500 stopped the run after it persisted pending_resource for an
+# ACR role assignment and before the DELETE). Groups, zones and every other type keep the absence requirement.
+SYNCHRONOUS_DELETE = re.compile(
+    r"/providers/(microsoft\.authorization/(roleassignments|locks)|microsoft\.insights/diagnosticsettings)/[^/]+$"
+    r"|/providers/microsoft\.network/privatednszones/[^/]+/(a|aaaa|cname|mx|ptr|srv|txt)/[^/]+$", re.I)
+
+
 def _not_found(body, expected, code, resource_id=None):
     require(fl.proves_absence(resource_id, body, expected), code)
 
@@ -112,13 +122,44 @@ def _never_dispatched(run, worker):
             and "remote_run" not in run and not any(key.startswith("pending_") for key in run) and worker is None)
 
 
+def _dispatch_skipped(document, run, worker):
+    """An ordered-project deletion member whose review proved every project row absent dispatches no worker.
+
+    aif-156 2026-12-11 (continuation 1a27084c, run 2873): project001's group was already gone, so the common stage ran
+    in-process with no remote_run; a runner DNS outage stopped its read-back, and recovery 2875 refused with
+    reconciliation-exact-dispatched-run-required. Without any dispatch marker or worker receipt such a member reconciles
+    like a local stage; any trace of a dispatch still needs the exact run."""
+    return (document.get("deletion", {}).get("inventory_mode") == "ordered-project-pipelines-v1"
+            and isinstance(run, dict) and worker is None and "remote_run" not in run
+            and not any(key.startswith("pending_") for key in run)
+            and fl.factory_deletion_module().skips_project_dispatch(document))
+
+
+def _dispatches(document, run, worker):
+    """A remote member that may have dispatched a worker: its exact run and worker receipt are required."""
+    return _remote(document) and not _never_dispatched(run, worker) and not _dispatch_skipped(document, run, worker)
+
+
+def _never_claimed(records, document):
+    """A member with no execution claim, run receipt or worker receipt never ran: a native claim is persisted before
+    any effect. aif-156 2026-12-09 (continuation 39db60f1, run 2867): the manifest expired during a 4 h 15 min approval
+    wait, validate_manifest refused after the outer admission and before any native claim, and the recovery refused
+    with reconciliation-cohort-receipt-required. Only valid with no active native claim (see _native)."""
+    prefix = "runs/" + document["run_id"]
+    return all(records.get(prefix + suffix) is None for suffix in (".claim.json", ".json", ".worker.json"))
+
+
+def _never_ran(active, records, documents):
+    return active is None and bool(documents) and all(_never_claimed(records, document) for document in documents)
+
+
 def _stopped_before_mutation(active, records, documents):
     """Bug #13/#16: abort() frees the inner claim of a run that refused before any Azure write.
 
     An absent inner claim then proves only that nothing is running; it is NOT a completed native run.
     Every member must hold a blocked, never-dispatched receipt; anything that may have written still
     needs exact succeeded receipts (completed) or a retained claim (interrupted)."""
-    return (active is None and bool(documents) and all(
+    return _never_ran(active, records, documents) or (active is None and bool(documents) and all(
         _never_dispatched(records.get("runs/" + document["run_id"] + ".json"),
                           records.get("runs/" + document["run_id"] + ".worker.json"))
         for document in documents))
@@ -192,9 +233,12 @@ class RetainedClaimReconciliation:
                 "reconciliation-native-context-invalid")
         records = state["records"]
         selected = {}
+        never = _never_ran(active, records, documents)
         cohort = all(document["operation"] == "delete" for document in documents) if unbound else (
             active["kind"] == "deletion-cohort")
-        if not cohort:
+        if never:
+            pass  # nothing native was claimed: no cohort aggregate, claim or receipt exists to bind
+        elif not cohort:
             require(len(documents) == 1 and (unbound or active.get("run_id") == documents[0]["run_id"]
                     and active.get("manifest_hash") == documents[0]["manifest_hash"]
                     and set(context) == set(scopes)), "reconciliation-native-claim-mismatch")
@@ -234,6 +278,8 @@ class RetainedClaimReconciliation:
                                                     "repository-exclusive-writer")
             require(set(state["enrollment"]["writers"]) == {document["route"]["writer_id"]},
                     "reconciliation-exclusive-writer-required")
+            if never:
+                continue
             prefix = "runs/" + document["run_id"]
             claim, run = records.get(prefix + ".claim.json"), records.get(prefix + ".json")
             expected_context = None if unbound else {scope: context[scope] for scope in _scope_set([document])}
@@ -252,7 +298,7 @@ class RetainedClaimReconciliation:
                 require(key not in run or run[key] == expected, "reconciliation-native-run-binding-mismatch")
             selected[prefix + ".claim.json"], selected[prefix + ".json"] = claim, run
             worker = records.get(prefix + ".worker.json")
-            if _remote(document) and not _never_dispatched(run, worker):
+            if _dispatches(document, run, worker):
                 # Missing dispatch acknowledgement is NOT evidence that no worker ran.
                 # Only a blocked pre-mutation receipt is (aif-163 run 2478).
                 remote = run.get("remote_run")
@@ -321,16 +367,21 @@ class RetainedClaimReconciliation:
                     and isinstance(child.get("permissions"), list) and child["permissions"]
                     and fl.guid(child.get("observer_object_id"))
                     and (not _remote(document) or (child.get("worker") or {}).get("status") == "completed"
-                         or child.get("worker") is None and _never_dispatched(
-                             proposal["native_records"].get("runs/" + document["run_id"] + ".json"),
-                             proposal["native_records"].get("runs/" + document["run_id"] + ".worker.json"))),
+                         or child.get("worker") is None and (_never_ran(
+                             proposal["active_before"], proposal["native_records"], stage["manifests"])
+                             or not _dispatches(
+                             document, proposal["native_records"].get("runs/" + document["run_id"] + ".json"),
+                             proposal["native_records"].get("runs/" + document["run_id"] + ".worker.json")))),
                     "reconciliation-native-observations-incomplete")
             if proposal.get("completed_outcome"):
                 identity_only = "foundry_identity_stage" in document.get("deployment", {})
                 expected = "continuation-required" if identity_only else "succeeded"
                 require(child.get("outcome", {}).get("verified") is True
                         and child["outcome"].get("status") == expected
-                        and (not _remote(document) or child["worker"].get("result") in ("success", "succeeded")),
+                        and (not _dispatches(
+                            document, proposal["native_records"].get("runs/" + document["run_id"] + ".json"),
+                            proposal["native_records"].get("runs/" + document["run_id"] + ".worker.json"))
+                             or child["worker"].get("result") in ("success", "succeeded")),
                         "reconciliation-completed-live-outcome-required")
         return copy.deepcopy(value)
 
@@ -517,6 +568,9 @@ class RetainedClaimReconciliation:
             "requires_reprepare": proposal["requires_reprepare"],
             "completed_outcome": proposal["completed_outcome"], "continuation_required": proposal["continuation_required"],
             "azure_writes": False}
+        if record["plan"].get("source_advance") is not None:
+            # Bug #16 part 3: the reviewer of this audit sees which purple commit the recovery moved to, and why.
+            updated["records"][proposal["audit_record"]]["source_advance"] = copy.deepcopy(record["plan"]["source_advance"])
         self.attempted_operations.add(record["operation_id"])
         try:
             self.provider.replace(head, updated)
@@ -597,7 +651,7 @@ class RetainedClaimReconciliation:
                 "residual_resources": [copy.deepcopy(row) for child in observed["children"]
                                        for row in child["resources"] if row.get("present") is not False]}
 
-    def prepare_residual(self, snapshot, reconciliation_record, new_operation_id, *, planner):
+    def prepare_residual(self, snapshot, reconciliation_record, new_operation_id, *, planner, source_advance=None):
         identifier(new_operation_id)
         _integrity(reconciliation_record)
         require(new_operation_id != reconciliation_record["operation_id"],
@@ -608,13 +662,25 @@ class RetainedClaimReconciliation:
         stage = stages[0]
         result = self.observe(stage, reconciliation_record)
         require(result.get("requires_reprepare") is True, "reconciliation-completed-native-replay-forbidden")
-        expected = reconciliation_record["snapshot"]
+        from pipeline_lifecycle_recovery import advanced_snapshot
+        # Bug #16 part 3: after a reviewed source advance the residual plans from the new purple commit.
+        expected = advanced_snapshot(reconciliation_record, reconciliation_record["snapshot"])
         if result.get("completed_outcome") is True:
             from pipeline_lifecycle_recovery import finalized_snapshot
             require(result.get("continuation_required") is True
                     and result.get("canonical") == reconciliation_record.get("configuration"),
                     "reconciliation-completed-continuation-binding-mismatch")
             expected = finalized_snapshot(reconciliation_record)
+        if source_advance is not None:
+            # A recovery of this finalized reconciliation at a proven newer purple commit (LifecycleService
+            # ._recover_finalized_reconciliation): the advance starts at the frozen commit and names the snapshot's.
+            from pipeline_lifecycle_recovery import rebind_source
+            require(isinstance(source_advance, dict)
+                    and source_advance.get("from") == reconciliation_record["snapshot"]["source"]["commit"]
+                    and isinstance(source_advance.get("to"), str)
+                    and source_advance["to"] == (snapshot.get("source") or {}).get("commit"),
+                    "reconciliation-residual-source-advance-mismatch")
+            expected = rebind_source(expected, source_advance["to"])
         require(result.get("verified") is True and snapshot == expected
                 and reconciliation_record.get("status") == "continuation-required"
                 and reconciliation_record.get("admission", {}).get("status") == "released"
@@ -777,6 +843,11 @@ class NativeReconciliationEvidence:
                     require(resource_id in absent, "reconciliation-pending-delete-unverified")
                 else:
                     status, _, body = cloud.arm("GET", resource_id, row.get("api_version", fl.RG_API), allowed=(200, 404))
+                    if status == 200 and SYNCHRONOUS_DELETE.search(resource_id):
+                        require(isinstance(body, dict) and str(body.get("id", "")).lower() == resource_id.lower(),
+                                "reconciliation-pending-delete-unverified")
+                        proofs.append({"resource_id": resource_id.lower(), "present": True})
+                        continue
                     require(status == 404, "reconciliation-pending-delete-unverified")
                     _not_found(body, fl.absence_codes(resource_id, ("ResourceNotFound", "ParentResourceNotFound")),
                                "reconciliation-pending-delete-absence-unverified", resource_id)
@@ -822,7 +893,7 @@ class NativeReconciliationEvidence:
             return 200, {}, copy.deepcopy(records[path])
 
         receipts = SimpleNamespace(request=receipt_read)
-        if worker is None and _remote(document):
+        if worker is None and _dispatches(document, native, records.get(prefix + ".worker.json")):
             worker = fl.verify_worker_receipt(receipts, document)
         outcome = {"status": "succeeded", "verified": True, "effects": [], "diagnostic_drift": []}
         if document["operation"] == "delete":
@@ -944,9 +1015,10 @@ class NativeReconciliationEvidence:
             parent = self._terminal(cloud, document["route"], proposal["prior_origin"])
             require("parent" not in result or result["parent"] == parent, "reconciliation-provider-parent-changed")
             result["parent"] = parent
-            native = proposal["native_records"]["runs/" + document["run_id"] + ".json"]
-            dispatched = _remote(document) and not _never_dispatched(
-                native, proposal["native_records"].get("runs/" + document["run_id"] + ".worker.json"))
+            never = _never_ran(proposal["active_before"], proposal["native_records"], stage["manifests"])
+            native = {} if never else proposal["native_records"]["runs/" + document["run_id"] + ".json"]
+            dispatched = not never and _dispatches(
+                document, native, proposal["native_records"].get("runs/" + document["run_id"] + ".worker.json"))
             worker = self._terminal(cloud, document["route"], proposal["prior_origin"], document,
                                     native["remote_run"]) if dispatched else None
             receipts = [native, proposal["native_records"].get("runs/" + document["run_id"] + ".worker.json", {})]

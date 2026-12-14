@@ -846,7 +846,7 @@ def validate(document):
             continue
         # The type the closure recorded: a listed Log Analytics table has no "type" in its body (as fl.verify_fingerprint).
         fl.require(type(row.get("delete")) is bool
-                   and row.get("body_hash") == fl.resource_digest(data["bodies"][key], row.get("type")),
+                   and fl.frozen_digest_matches(data["bodies"][key], row.get("type"), row.get("body_hash")),
                    "factory-delete-resource-fingerprint-required")
         owner_number = row.get("owner", {}).get("project_id")
         owned = all(row.get("owner", {}).get(field) == document["target"][field]
@@ -911,6 +911,15 @@ def verify_permissions(cloud, data, absent=()):
 def project_rows(document):
     return [row for row in document["deletion"]["resources"] + document["deletion"]["resource_groups"]
             if row["delete"] and row.get("project_number") in document["target"]["project_ids"]]
+
+
+def skips_project_dispatch(document):
+    """No project pipeline worker is dispatched: no projects, or the review proved every project row gone.
+
+    aif-138 2026-11-02 run20: the runner VM that runs project pipelines had been deleted too; verify_absent re-proves
+    the groups before common teardown. Reconciliation relies on the same rule (pipeline_lifecycle_reconciliation)."""
+    return not document["target"]["project_ids"] or all(
+        row.get("already_absent") is True for row in project_rows(document))
 
 
 def verify_worker_result(document, result):
@@ -1336,10 +1345,7 @@ def execute_cohort(documents, source_root, execution_root, receipt_path, cloud_f
         aggregate["status"] = "running"
         for cloud, locks, document, receipt in zip(clouds, members, documents, aggregate["children"]):
             locks.authorize(document)
-            if not document["target"]["project_ids"] or all(
-                    row.get("already_absent") is True for row in project_rows(document)):
-                # Nothing left but groups the review proved gone (aif-138 2026-11-02 run20: the runner VM that runs
-                # project pipelines had been deleted too); verify_absent below re-proves them before common teardown.
+            if skips_project_dispatch(document):
                 receipt["projects_succeeded"] = True
                 continue
             resumed = resume_dispatch(cloud, locks, document, receipt, persist)
@@ -1361,7 +1367,11 @@ def execute_cohort(documents, source_root, execution_root, receipt_path, cloud_f
         for cloud, locks, document, receipt in zip(clouds, members, documents, aggregate["children"]):
             rows = [row for row in document["deletion"]["resources"] + document["deletion"]["resource_groups"]
                     if row["delete"] and row.get("project_number") is None]
-            delete_rows(cloud, locks, document, receipt, persist, rows)
+            # The complete inventory once before this stage's first change and once after its last; each DELETE
+            # re-reads only its own row (fresh_row_check).
+            fl.verify_project_inventory(cloud, document, receipt["deleted_resources"] + receipt.get("observed_absent", []))
+            delete_rows(cloud, locks, document, receipt, persist, rows,
+                        fresh=fresh_row_check(cloud, document, "factory-delete-resource-changed"))
             fl.verify_project_inventory(cloud, document, receipt["deleted_resources"] + receipt.get("observed_absent", []))
             receipt["deletion_complete"] = True
         # Last, once every spoke VNet of the cohort is gone: this factory's own links in a shared hub.
@@ -1768,7 +1778,7 @@ def validate_teardown(document, require_unexpired=False, check_hash=True):
     proof = {"resource_ids": record["resources"]}
     for key, row in entries.items():
         body = data["bodies"][key]
-        fl.require(row.get("delete") is True and row.get("body_hash") == fl.resource_digest(body)
+        fl.require(row.get("delete") is True and fl.frozen_digest_matches(body, None, row.get("body_hash"))
                    and fl.arm_scope(key) in document["scopes"] and row.get("project_number") is None
                    and row.get("managed_group_ids") == [], "bootstrap-teardown-inventory-unbound")
         fl.require(not protected(body, document["protected_resource_ids"], proof),
@@ -1811,11 +1821,15 @@ def validate_teardown(document, require_unexpired=False, check_hash=True):
     ordered_resources(groups + resources)
 
 
-def _teardown_fresh(cloud, document):
-    """Per-delete check: still the reviewed resource, same owner, no new dependency, no deployment running.
+def fresh_row_check(cloud, document, code):
+    """Per-delete check: still the reviewed resource, same owner, no new dependency or unreviewed managed-group
+    cascade, no deployment running.
 
-    Whole groups are deleted, so the complete inventory is verified only before the first change
-    and after the last; an unreviewed new resource still blocks its group's empty-group check.
+    The complete inventory is verified only before a stage's first change and after its last; an unreviewed new
+    resource still blocks its group's empty-group check and that last complete inventory. aif-156 Scenario 6
+    (2026-12-08): the factory deletion's common stage re-read the complete closure (about 1,700 ARM paths, 4-28
+    minutes under throttling) before every DELETE, and worker run 2854 removed about 11 rows before the 300-minute
+    job limit cancelled it.
     """
     bodies, subscription = document["deletion"]["bodies"], document["target"]["subscription_id"]
 
@@ -1823,15 +1837,34 @@ def _teardown_fresh(cloud, document):
         key = row["id"].lower()
         before = bodies[key]
         cloud.assert_no_active_deployments(fl.arm_scope(key))
-        fl.require(str(body.get("id", "")).lower() == key
-                   and str(body.get("type", "")).lower() == str(before.get("type", "")).lower()
-                   and body.get("location") == before.get("location")
-                   and (body.get("tags") or {}) == (before.get("tags") or {})
-                   and (body.get("properties") or {}).get("principalId")
-                   == (before.get("properties") or {}).get("principalId")
-                   and set(fl.project_resource_dependencies(body)) <= {value.lower() for value in row["depends_on"]}
-                   and not fl.managed_group_cascades(body, subscription), "bootstrap-teardown-resource-changed")
+        # aif-156 2026-12-12 run 2881: ordered_resources keeps in depends_on only rows the plan deletes and drops an
+        # outliving private endpoint's earlier-phase target, so a new dependency is one the reviewed body did not name.
+        new_dependencies = sorted(set(fl.project_resource_dependencies(body))
+                                  - set(fl.project_resource_dependencies(before))
+                                  - {value.lower() for value in row["depends_on"]})
+        changed = [fact for fact, same in (
+            ("id", str(body.get("id", "")).lower() == key),
+            ("type", str(body.get("type", "")).lower() == str(before.get("type", "")).lower()),
+            ("location", body.get("location") == before.get("location")),
+            ("tags", (body.get("tags") or {}) == (before.get("tags") or {})),
+            ("principalId", (body.get("properties") or {}).get("principalId")
+             == (before.get("properties") or {}).get("principalId")),
+            ("dependencies", not new_dependencies),
+            ("managed_groups", fl.managed_group_cascades(body, subscription)
+             == {value.lower() for value in row.get("managed_group_ids", [])}),
+        ) if not same]
+        if changed:
+            # aif-156 2026-12-12 run 2878: a bare refusal code left the changed row and fact unknown.
+            print(json.dumps({"event": "fresh-row-check-refused", "error_code": code, "resource_id": key,
+                              "changed": changed, "new_dependencies": new_dependencies}, sort_keys=True),
+                  file=fl.sys.stderr, flush=True)
+        fl.require(not changed, code)
     return check
+
+
+def _teardown_fresh(cloud, document):
+    """Bootstrap teardown deletes whole groups; its rows review no managed group (validate_teardown)."""
+    return fresh_row_check(cloud, document, "bootstrap-teardown-resource-changed")
 
 
 def execute_teardown(document, receipt_path, cloud=None, sleep=time.sleep):

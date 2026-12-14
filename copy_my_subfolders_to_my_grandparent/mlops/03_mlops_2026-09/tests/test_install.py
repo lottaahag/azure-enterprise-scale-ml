@@ -91,6 +91,30 @@ class InstallTests(unittest.TestCase):
                     self.assertTrue((self.consumer / reference).exists(), reference)
             self.assertNotIn("mlops/scoring", text)
 
+    def test_setup_gives_the_workflow_identity_its_storage_access_where_models_are_imported(self):
+        self.run_install()
+        self.assertTrue((self.consumer / "mlops/scripts/workspace_access.py").is_file())
+        text = (self.consumer / ".github/workflows/mlops-setup.yml").read_text(encoding="utf-8")
+        step = text.split("- name: Let the workflow identity write to the workspace storage", 1)
+        self.assertEqual(len(step), 2, "mlops-setup.yml has no workspace storage step")
+        step = step[1].split("      - name:", 1)[0]
+        self.assertIn("if: inputs.environment != 'dev'", step)
+        self.assertIn('python mlops/scripts/workspace_access.py --config "mlops/config/esml-rollout.${ENVIRONMENT}.json"',
+                      step)
+        self.assertLess(text.index("./.github/actions/esml-setup"), text.index("workspace_access.py"))
+
+    def test_the_setup_action_takes_the_data_plane_tokens_while_the_sign_in_is_fresh(self):
+        """GitHub's OIDC assertion lives five minutes: a token first asked for later is refused (AADSTS700024)."""
+        self.run_install()
+        text = (self.consumer / ".github/actions/esml-setup/action.yml").read_text(encoding="utf-8")
+        login = text.index("uses: azure/login@v2")
+        tokens = text.find('az account get-access-token --resource "$resource"')
+        self.assertGreater(tokens, login, "no data-plane token is taken after the sign-in")
+        step = text[login:]
+        for resource in ("https://storage.azure.com", "https://ml.azure.com", "https://ai.azure.com"):
+            self.assertIn(resource, step)
+        self.assertIn("::warning::", step, "a service without a token must warn, not stop the job")
+
     def test_an_unknown_scenario_is_refused_before_anything_is_written(self):
         with self.assertRaises(ValueError):
             install.install(self.consumer, scenario="no-such-scenario", model_config=SCENARIOS)

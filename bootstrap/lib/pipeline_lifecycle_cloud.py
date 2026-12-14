@@ -10,6 +10,7 @@ from http.client import IncompleteRead
 import json
 import os
 import re
+import sys
 import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, unquote, urlsplit
@@ -21,9 +22,31 @@ import github_host
 from pipeline_lifecycle import PipelineError, canonical, require
 
 # One transient provider answer must not fail a run: a failed dispatched continuation cannot be replaced
-# (aif-163 run 2497). Only idempotent reads repeat; a write may already have landed.
+# (aif-163 run 2497). Only idempotent reads repeat; a write may already have landed. A 500 is transient too: ADO
+# answered one GET of a worker receipt blob with TF400898 "An Internal Error Occurred" (aif-156 2026-12-09 run 2857).
 PROVIDER_READ_ATTEMPTS = 4
-PROVIDER_TRANSIENT_STATUSES = (429, 502, 503, 504)
+PROVIDER_TRANSIENT_STATUSES = (429, 500, 502, 503, 504)
+# 1500, not 300: an ADO push-protection refusal names the matched rule after its commit and paths lines (aif-156
+# 2026-12-09 run 2862 logged only "paths: /state").
+PROVIDER_REFUSAL_MESSAGE_CHARS = 1500
+
+
+def _report_refusal(method, url, status, raw):
+    """One stderr event per refused provider request: which call, and the provider's own reason, bounded. A bare
+    pipeline-provider-request-failed-400 named nothing (aif-156 2026-12-08, recovery run 2846). The token is a header
+    and the query string is left out, so neither appears."""
+    try:
+        answer = json.loads(raw) if raw else None
+    except (ValueError, UnicodeError):
+        answer = None
+    answer = answer if isinstance(answer, dict) else {}
+    message, type_key = answer.get("message"), answer.get("typeKey")
+    parts = urlsplit(url)
+    print(json.dumps({
+        "event": "provider-request-refused", "method": method, "host": parts.netloc, "path": parts.path,
+        "status": status, "type_key": type_key if isinstance(type_key, str) else None,
+        "message": message[:PROVIDER_REFUSAL_MESSAGE_CHARS] if isinstance(message, str) else None,
+    }, sort_keys=True), file=sys.stderr, flush=True)
 
 
 class _ProviderTransport:
@@ -82,6 +105,8 @@ class _ProviderTransport:
                         or attempt == PROVIDER_READ_ATTEMPTS):
                     break
                 time.sleep(attempt)  # failure backoff: 1 s, 2 s, 3 s
+            if status not in allowed:
+                _report_refusal(method, url, status, raw)
             require(status in allowed, "pipeline-provider-request-failed-" + str(status))
             require(len(raw) <= limit, "pipeline-provider-response-too-large")
             return status, incoming, json.loads(raw) if raw else None

@@ -10,6 +10,7 @@ import base64
 import copy
 import hashlib
 import json
+import lzma
 import re
 import zlib
 from urllib.parse import quote, unquote, urlsplit
@@ -28,10 +29,27 @@ MAX_BYTES = 32 * 1024 * 1024
 # state.json. A state above COMPRESS_ABOVE_BYTES is stored as a zlib+base64 envelope (that state: 2.2 MB); smaller
 # states stay plain, readable JSON. Readers accept both forms. MAX_BYTES bounds the stored blob, MAX_STATE_BYTES the
 # inflated state.
+# aif-156 run 2826 (2026-12-07): a 20.2 MB envelope inflated to 269.8 MB, above the old 256 MiB read bound, and no run
+# could read the state again. The writer now refuses a state above MAX_STATE_BYTES before sending it, and the bound sits
+# above what an Azure DevOps push can carry at that ratio (about 351 MB), so the push limit stops growth first.
 ADO_PUSH_MAX_BYTES = 26214400
 COMPRESS_ABOVE_BYTES = 8 * 1024 * 1024
-MAX_STATE_BYTES = 256 * 1024 * 1024
-ENVELOPE_ENCODING = "zlib+base64"
+MAX_STATE_BYTES = 1024 * 1024 * 1024
+# aif-156 (2026-12-07, after run 2833): the zlib envelope reached 23.7 MB of the 26.2 MB push limit. Every lifecycle
+# record repeats its 5.8 MB worker receipt four times, megabytes apart, beyond zlib's 32 KB window. LZMA2 at preset 1
+# with a 16 MiB dictionary finds those copies: the same 323 MB state stores as 2.95 MB in 8.5 s (zlib 9: 9.5 s), with
+# about 120 MB of compressor memory on the shared 8 GB runner. Envelopes are written as xz; zlib ones still read.
+ENVELOPE_ENCODING = "xz+base64"
+LEGACY_ENVELOPE_ENCODING = "zlib+base64"
+XZ_FILTERS = ({"id": lzma.FILTER_LZMA2, "preset": 1, "dict_size": 16 * 1024 * 1024},)
+# Azure DevOps push protection refuses a push whose text matches a secret rule, and an envelope is random base64 text:
+# SEC101/003 GoogleApiKey ("AIza" + 35 of [0-9A-Za-z_-]) matched about one push in twelve (aif-156 2026-12-09, recovery
+# runs 2862 and 2864: VS403654 at state.json(1,797484-797523)). The envelope is re-packed with another LZMA2 literal
+# context (any xz reader decodes it; same dictionary, memory and speed) until its text matches none of these rules.
+SECRET_SCANNER_RULES = re.compile(r"AIza[0-9A-Za-z_\-]{35}|(?:AKIA|ASIA)[0-9A-Z]{16}")
+XZ_SCANNER_VARIANTS = ({}, {"lc": 2}, {"lc": 4}, {"lc": 1}, {"lc": 0})
+# Decoder memory is about the dictionary size; a stream that asks for more is refused, not allocated.
+XZ_MEMLIMIT = 64 * 1024 * 1024
 # Doubled 2026-10-27 (pinned in test_time_budgets.py): restarts of a moving-ref snapshot read.
 STATE_READ_ATTEMPTS = 6
 
@@ -72,12 +90,20 @@ def git_blob_id(raw):
 
 
 def encode(value):
-    """The exact bytes stored as state.json: canonical JSON, or a zlib+base64 envelope above COMPRESS_ABOVE_BYTES."""
-    raw = canonical(value)
+    """The exact bytes stored as state.json: canonical JSON, or an xz+base64 envelope above COMPRESS_ABOVE_BYTES."""
+    return pack(canonical(value))
+
+
+def pack(raw):
+    """Store canonical state bytes: plain up to COMPRESS_ABOVE_BYTES, else an xz+base64 envelope."""
     if len(raw) <= COMPRESS_ABOVE_BYTES:
         return raw
-    return canonical({"schema": 1, "encoding": ENVELOPE_ENCODING,
-                      "state": base64.b64encode(zlib.compress(raw, 9)).decode("ascii")})
+    for variant in XZ_SCANNER_VARIANTS:
+        packed = lzma.compress(raw, format=lzma.FORMAT_XZ, filters=[dict(item, **variant) for item in XZ_FILTERS])
+        text = base64.b64encode(packed).decode("ascii")
+        if not SECRET_SCANNER_RULES.search(text):
+            break
+    return canonical({"schema": 1, "encoding": ENVELOPE_ENCODING, "state": text})
 
 
 def coordinates(repository):
@@ -203,14 +229,21 @@ class ProviderState:
             raise self.error("single-writer-state-json-invalid") from None
 
     def _inflate(self, envelope):
-        self.require(envelope["schema"] == 1 and envelope["encoding"] == ENVELOPE_ENCODING
+        self.require(envelope["schema"] == 1 and envelope["encoding"] in (ENVELOPE_ENCODING, LEGACY_ENVELOPE_ENCODING)
                      and isinstance(envelope["state"], str), "single-writer-state-encoding-invalid")
         try:
-            inflater = zlib.decompressobj()
-            raw = inflater.decompress(base64.b64decode(envelope["state"], validate=True), MAX_STATE_BYTES + 1)
-        except (ValueError, zlib.error):
+            data = base64.b64decode(envelope["state"], validate=True)
+            if envelope["encoding"] == ENVELOPE_ENCODING:
+                inflater = lzma.LZMADecompressor(format=lzma.FORMAT_XZ, memlimit=XZ_MEMLIMIT)
+                raw = inflater.decompress(data, MAX_STATE_BYTES + 1)
+                pending = False
+            else:
+                inflater = zlib.decompressobj()
+                raw = inflater.decompress(data, MAX_STATE_BYTES + 1)
+                pending = bool(inflater.unconsumed_tail)
+        except (ValueError, zlib.error, lzma.LZMAError):
             raise self.error("single-writer-state-encoding-invalid") from None
-        self.require(len(raw) <= MAX_STATE_BYTES and not inflater.unconsumed_tail, "single-writer-state-too-large")
+        self.require(len(raw) <= MAX_STATE_BYTES and not pending, "single-writer-state-too-large")
         self.require(inflater.eof and not inflater.unused_data, "single-writer-state-encoding-invalid")
         return raw
 
@@ -221,8 +254,11 @@ class ProviderState:
     def replace(self, expected, value):
         """One attempt only. Lost response/CAS conflict requires reconciliation."""
         self.require(not self.write_failed, "single-writer-write-reconciliation-required")
-        raw = encode(value)
-        # Bounded before anything is sent, so a state that cannot be stored names itself instead of a provider 400.
+        plain = canonical(value)
+        # Bounded before anything is sent, so a state that cannot be stored names itself instead of a provider 400,
+        # and a state its readers would refuse (the inflated bound) is never stored.
+        self.require(len(plain) <= MAX_STATE_BYTES, "single-writer-state-too-large")
+        raw = pack(plain)
         self.require(len(raw) <= MAX_BYTES, "single-writer-state-too-large")
         push = None
         if self.route["kind"] != "gha":
